@@ -13,11 +13,16 @@ from app.services.matching_service import match_resume_with_job
 from app.services.ai_service import analyze_resume_with_ai
 from app.services.analysis_service import save_analysis
 from app.schemas.analysis import AnalysisResponse
+from pydantic import BaseModel, Field
 
 router = APIRouter(prefix="/matching", tags=["Matching"])
+class CustomJobAnalysisRequest(BaseModel):
+    resume_id: int
+    job_title: str = Field(min_length=2, max_length=150)
+    company: str | None = None
+    job_description: str = Field(min_length=50, max_length=10000)
 
-
-# Analyze Resume With Job Description
+# Analyze Resume With Any Available Job
 @router.post("/analyze")
 def analyze_resume_job(
     resume_id: int,
@@ -38,10 +43,10 @@ def analyze_resume_job(
             detail="Resume not found"
         )
 
-    # Check Job Ownership
+    # Check Job Exists
+    # User can analyze resume against any recruiter's job
     job = db.query(Job).filter(
-        Job.id == job_id,
-        Job.user_id == current_user.id
+        Job.id == job_id
     ).first()
 
     if job is None:
@@ -127,12 +132,12 @@ def get_analysis_result(
 
 
 # Get User Analysis History
-
 @router.get("/history", response_model=list[AnalysisResponse])
 def get_analysis_history(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
+
     analyses = db.query(Analysis).join(
         Resume,
         Analysis.resume_id == Resume.id
@@ -143,3 +148,52 @@ def get_analysis_history(
     ).all()
 
     return analyses
+# Analyze Resume Against Custom Job Description
+@router.post("/analyze-custom")
+def analyze_custom_job(
+    request: CustomJobAnalysisRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+
+    # Check Resume Ownership
+    resume = db.query(Resume).filter(
+        Resume.id == request.resume_id,
+        Resume.user_id == current_user.id
+    ).first()
+
+    if resume is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Resume not found"
+        )
+
+    resume_text = resume.extracted_text or ""
+    job_description = request.job_description
+
+    # Skill Matching
+    matching_result = match_resume_with_job(
+        resume_text,
+        job_description
+    )
+
+    # Gemini AI Analysis
+    ai_result = analyze_resume_with_ai(
+        resume_text,
+        job_description
+    )
+
+    return {
+        "message": "Custom job analysis completed successfully",
+        "job_title": request.job_title,
+        "company": request.company,
+        "matching_percentage": matching_result["matching_percentage"],
+        "matched_skills": matching_result["matched_skills"],
+        "missing_skills": matching_result["missing_skills"],
+        "ats_score": ai_result["ats_score"],
+        "strengths": ai_result["strengths"],
+        "weaknesses": ai_result["weaknesses"],
+        "ai_missing_skills": ai_result["missing_skills"],
+        "suggestions": ai_result["suggestions"],
+        "overall_feedback": ai_result["overall_feedback"]
+    }

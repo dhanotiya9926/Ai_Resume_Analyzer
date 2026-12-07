@@ -1,27 +1,57 @@
-def extract_job_skills(description):
 
-    skills_list = [
-        "python",
-        "fastapi",
-        "django",
-        "flask",
-        "java",
-        "javascript",
-        "sql",
-        "mysql",
-        "postgresql",
-        "sqlalchemy",
-        "docker",
-        "aws",
-        "react"
-    ]
+import re
+
+
+JOB_SKILLS_LIST = [
+    "Python",
+    "Java",
+    "C",
+    "C++",
+    "JavaScript",
+    "TypeScript",
+    "FastAPI",
+    "Django",
+    "Flask",
+    "React",
+    "HTML",
+    "CSS",
+    "SQL",
+    "MySQL",
+    "PostgreSQL",
+    "MongoDB",
+    "SQLAlchemy",
+    "Docker",
+    "AWS",
+    "Git",
+    "GitHub",
+    "Machine Learning",
+    "Deep Learning",
+    "Data Analysis",
+    "Pandas",
+    "NumPy",
+    "REST API",
+    "Redis",
+    "Linux",
+    "OOP",
+    "Data Structures",
+    "Algorithms"
+]
+
+
+def extract_job_skills(description: str) -> list[str]:
 
     extracted_skills = []
 
-    description = description.lower()
+    text = description.lower()
 
-    for skill in skills_list:
-        if skill in description:
-            extracted_skills.append(skill)
+    for skill in JOB_SKILLS_LIST:
+
+        skill_lower = skill.lower()
+
+        pattern = r"(?<!\w)" + re.escape(skill_lower) + r"(?!\w)"
+
+        if re.search(pattern, text):
+
+            extracted_skills.append(skill_lower)
 
     return extracted_skills
