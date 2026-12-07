@@ -1,5 +1,8 @@
+from app.services.ai_service import (
+    extract_skills_with_ai,
+    get_flat_skills
+)
 
-from app.services.resume_service import extract_skills
 from app.services.job_service import extract_job_skills
 
 
@@ -9,13 +12,14 @@ def match_skills(
     job_skills: list[str]
 ) -> dict:
 
-    # Normalize skills to lowercase for comparison
+    # Normalize resume skills
     normalized_resume_skills = {
         skill.strip().lower()
         for skill in resume_skills
         if skill and skill.strip()
     }
 
+    # Normalize job skills and remove duplicates
     normalized_job_skills = list(dict.fromkeys(
         skill.strip().lower()
         for skill in job_skills
@@ -56,13 +60,18 @@ def match_resume_with_job(
     job_description: str
 ) -> dict:
 
-    # Extract skills from resume
-    resume_skills = extract_skills(resume_text)
+    # Extract resume skills using Gemini AI
+    resume_skill_data = extract_skills_with_ai(
+        resume_text,
+        source_type="resume"
+    )
 
-    # Extract required skills from job description
+    resume_skills = get_flat_skills(resume_skill_data)
+
+    # Extract job skills
     job_skills = extract_job_skills(job_description)
 
-    # Match extracted skills
+    # Compare resume skills with job skills
     result = match_skills(
         resume_skills,
         job_skills
