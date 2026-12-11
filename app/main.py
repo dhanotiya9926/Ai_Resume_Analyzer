@@ -31,20 +31,18 @@ Base.metadata.create_all(bind=engine)
 # CORS Configuration
 # =========================
 
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
+        "https://ai-resume-analyzer-seven-lake.vercel.app",
         "http://localhost:5173",
-        "http://127.0.0.1:5173",
-
-        # Add your deployed Vercel frontend URL here
-        "https://ai-resume-analyzer-seven-lake.vercel.app/"
+        "http://localhost:3000"
     ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
 
 # =========================
 # Home Route
